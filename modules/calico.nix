@@ -2,18 +2,30 @@
 let
   calicoVersion = "v3.30.2";
 
-  # Pin the Calico CNI plugin to match calicoVersion. nixpkgs may carry a
-  # newer calico-cni-plugin; overriding version keeps the CNI plugin, IPAM
-  # plugin, and Calico manifests on the same release line.
-  calico-cni-plugin = pkgs.calico-cni-plugin.overrideAttrs (old: rec {
-    version = "3.30.2";
-    src = pkgs.fetchFromGitHub {
-      owner = "projectcalico";
-      repo = "calico";
-      rev = "v${version}";
-      hash = "sha256-UvHrCA/1n9dklcMY1AfNNW5/TtxVdmwmQb2DHEBFZhA=";
-    };
-  });
+  # By default use the nixpkgs calico-cni-plugin as-is. The pinned nixpkgs
+  # carries 3.31.x while the manifest is 3.30.2; the lab ran with that skew.
+  #
+  # Set pinCniPlugin = true to build the plugin at calicoVersion instead. The
+  # plugin is a Go module build, so replacing src also requires a matching
+  # vendorHash; without it the build fails with a hash mismatch (this is what
+  # broke the worker build). To pin: set the flag, run the build once, and copy
+  # the "got:" hash from the error into vendorHash below.
+  pinCniPlugin = false;
+
+  calico-cni-plugin =
+    if pinCniPlugin then
+      pkgs.calico-cni-plugin.overrideAttrs (old: rec {
+        version = "3.30.2";
+        src = pkgs.fetchFromGitHub {
+          owner = "projectcalico";
+          repo = "calico";
+          rev = "v${version}";
+          hash = "sha256-UvHrCA/1n9dklcMY1AfNNW5/TtxVdmwmQb2DHEBFZhA=";
+        };
+        vendorHash = lib.fakeHash;
+      })
+    else
+      pkgs.calico-cni-plugin;
 
   # pkgs.calico-cni-plugin ships only `calico` and `install`. Calico selects
   # its CNI/IPAM role from the name it is invoked as, so calico-ipam is a
