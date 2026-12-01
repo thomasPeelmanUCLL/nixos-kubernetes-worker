@@ -45,24 +45,13 @@ in
     calicoIpam
   ];
 
-  # Do not declare portmap here. The NixOS kubelet CNI module writes each
-  # configured plugin as a separate CNI network file, and a standalone
-  # portmap configuration is invalid because it has no network name.
-  # Calico's install-cni init container installs the combined
-  # calico + portmap CNI configuration.
-  services.kubernetes.kubelet.cni.config = lib.mkForce [
-    {
-      type = "calico";
-      cniVersion = "0.3.1";
-      name = "k8s-pod-network";
-
-      log_level = "info";
-      datastore_type = "kubernetes";
-      policy.type = "k8s";
-      ipam.type = "calico-ipam";
-      kubernetes.kubeconfig = "/etc/cni/net.d/calico-kubeconfig";
-    }
-  ];
+  # Do not declare any CNI network here. Calico's install-cni init container
+  # installs the combined calico + portmap config (10-calico.conflist). A
+  # second Nix-generated network file (11-calico.conf) with the same network
+  # name made containerd run two CNI adds per pod: eth0 then eth1. Both share
+  # one host veth name, so the second add replaced the first and left the pod
+  # with an interface whose IP differed from the one Kubernetes reported.
+  services.kubernetes.kubelet.cni.config = lib.mkForce [ ];
 
   environment.etc."kubernetes/calico/node-settings-${calicoVersion}.yaml".text = ''
     # Pinned node-side Calico settings for controlled activation from the control node.
