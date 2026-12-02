@@ -186,6 +186,6 @@ sudo kubectl --kubeconfig=/etc/kubernetes/cluster-admin.kubeconfig \
 
 ## Notes
 
-- Flannel and Calico must not run at the same time. The control node's `calico-vxlan-clean` branch disables flannel with `mkForce`.
-- The worker's Calico CNI plugin version (3.31.5) may differ from the Calico manifest version (3.30.2). This is acceptable for a lab, but align them if you see CRD or API errors.
-- The control node's `pod-api-access.nix` opens port 6443 on the `mynet` bridge, which is a Flannel-specific interface. It is not needed under Calico and can be removed once Flannel is fully gone.
+- Flannel and Calico must not run at the same time. The control node's `modules/calico.nix` disables Flannel with `mkForce`.
+- The worker uses the nixpkgs Calico CNI plugin (3.31.x) while the manifest is 3.30.2. This is acceptable for a lab. To pin the plugin, set `pinCniPlugin = true` in the worker's `modules/calico.nix` and fill in `vendorHash` from the first build error; replacing the source without a matching `vendorHash` fails the build.
+- The control node's `pod-api-access.nix` opens TCP 6443 on `cali+` (Calico's pod interfaces) so pods on the control node can reach the host-bound API server, including through the `kubernetes` Service. This replaces the old Flannel-era `mynet` rule; without it the host firewall drops that traffic.

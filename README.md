@@ -2,7 +2,11 @@
 
 Machine-specific configuration for k8s-worker-1 in the verified CloudStack dual-stack lab. For a different machine, replace the hardware configuration, SSH authorized key, node addresses, interface, and peer addresses before deployment.
 
-## Verified 2026-11-13
+## Status
+
+The checks below were made on 2026-11-13 with **Flannel** as the CNI, at worker revision `778e14bbe478d5cb6862d69c316621362a100b5f`. The repository has since moved to **Calico VXLAN** (IPv4 pod pool only). The Calico setup has not been re-verified, and IPv6 pod networking is not configured or validated under Calico. Treat the results as historical until they are repeated.
+
+## Verified 2026-11-13 (Flannel)
 
 - Kubernetes 1.36.3; worker Ready at private IPv4 10.1.1.71.
 - Ordinary scheduler-selected workload ran on the worker.
